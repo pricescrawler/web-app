@@ -210,7 +210,9 @@ const SearchContainer = () => {
         setIsLoadingCatalogs(false);
       })
       .catch((error) => {
-        toast.error(`${catalogErrorT} - (${error?.message ?? error})`);
+        toast.error(
+          `${catalogErrorT} - (${error?.response?.data?.message ?? error?.message ?? error})`
+        );
         setIsLoadingCatalogs(false);
       });
   }, [catalogErrorT]);

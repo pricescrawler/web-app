@@ -8,7 +8,7 @@ import { fetchViaExtension, isExtensionInstalled } from '@services/extension';
 import i18n from 'i18next';
 import { toast } from 'sonner';
 
-const errorMessage = (error) => error?.message ?? String(error);
+const errorMessage = (error) => error?.response?.data?.message ?? error?.message ?? String(error);
 
 /**
  * Get Product Start.

@@ -38,7 +38,7 @@
     "react-dom": "^19.2.0",
     "react-i18next": "^17.0.2",
     "react-redux": "^9.1.0",
-    "react-router-dom": "^7.9.4",
+    "react-router-dom": "^7.18.8",
     "recharts": "^3.8.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.5.0",

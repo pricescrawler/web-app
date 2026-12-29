@@ -8,6 +8,7 @@ import {
   getAveragePrice,
   getFormattedPrice,
   getLastPrice,
+  getPricedEntries,
   renderCatalogName,
   tryParsePrice
 } from './index';
@@ -72,6 +73,24 @@ describe('getFormattedPrice', () => {
 
   it('returns 0 when no price is available', () => {
     expect(getFormattedPrice({})).toBe(0);
+  });
+});
+
+/**
+ * Tests for `getPricedEntries`.
+ */
+
+describe('getPricedEntries', () => {
+  it('drops entries without a price', () => {
+    const regular = { regularPrice: '1,00 €' };
+    const campaign = { campaignPrice: '0,90 €', regularPrice: '' };
+    const prices = [regular, { regularPrice: '' }, {}, { regularPrice: '0,00 €' }, campaign];
+
+    expect(getPricedEntries(prices)).toEqual([regular, campaign]);
+  });
+
+  it('returns an empty list without a history', () => {
+    expect(getPricedEntries(undefined)).toEqual([]);
   });
 });
 

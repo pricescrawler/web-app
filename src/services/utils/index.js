@@ -44,6 +44,16 @@ export const getFormattedPrice = (product) => {
 };
 
 /**
+ * Keeps only the history entries that have a price. Stores show none when a product is
+ * out of stock, and that would count as 0€ in the chart, minimum and average.
+ * @param {Array} [prices] - The price history.
+ * @returns {Array} The entries with a price.
+ * */
+
+export const getPricedEntries = (prices) =>
+  (prices ?? []).filter((price) => getFormattedPrice(price) > 0);
+
+/**
  * Gets the last price of a product from its list of prices.
  * @param {object} product - The product object.
  * @returns {number} The last price of the product as a float number.

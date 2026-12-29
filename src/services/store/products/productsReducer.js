@@ -5,6 +5,7 @@
 import * as actionTypes from './productsActionTypes';
 import { combineReducers } from '@reduxjs/toolkit';
 import { favorites } from '../favorites/favoritesReducer';
+import { getPricedEntries } from '@services/utils';
 import initialState from './productsInitialState';
 
 /**
@@ -132,7 +133,9 @@ export const productsData = (state = initialState.products, action = {}) => {
 export const product = (state = initialState.product, action = {}) => {
   switch (action.type) {
     case actionTypes.GET_PRODUCT_SUCCESS: {
-      return action.payload;
+      const { prices } = action.payload;
+
+      return prices ? { ...action.payload, prices: getPricedEntries(prices) } : action.payload;
     }
 
     case actionTypes.GET_PRODUCT_FAIL: {

@@ -44,7 +44,12 @@
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.2",
     "web-vitals": "^6.2.1",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.20"
+    }
   },
   "scripts": {
     "start": "vite",

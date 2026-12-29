@@ -80,16 +80,19 @@ function ProductDetails() {
 
       const currentKey = `${locale}.${catalog}.${reference}`;
       const seen = new Set();
-      const stores = results.flat().filter((item) => {
-        if (!item?.prices?.length) return false;
+      const stores = results
+        .flat()
+        .map((item) => ({ ...item, prices: utils.getPricedEntries(item?.prices) }))
+        .filter((item) => {
+          if (!item.prices.length) return false;
 
-        const key = `${item.locale}.${item.catalog}.${item.reference}`;
+          const key = `${item.locale}.${item.catalog}.${item.reference}`;
 
-        if (key === currentKey || seen.has(key)) return false;
-        seen.add(key);
+          if (key === currentKey || seen.has(key)) return false;
+          seen.add(key);
 
-        return true;
-      });
+          return true;
+        });
 
       setOtherStores(stores);
     });
@@ -102,7 +105,7 @@ function ProductDetails() {
   const isProductLoaded = () => !!product.prices;
 
   const renderStatistics = () => {
-    if (!product.prices) return null;
+    if (!product.prices?.length) return null;
 
     const maxPrice = Math.max(
       ...product.prices.map((price) => parseFloat(utils.getFormattedPrice(price)))

@@ -9,7 +9,9 @@ import {
   getFormattedPrice,
   getLastPrice,
   getPricedEntries,
+  getUnitPrice,
   renderCatalogName,
+  sortByPrice,
   tryParsePrice
 } from './index';
 import { describe, expect, it } from 'vitest';
@@ -45,6 +47,16 @@ describe('convertToFloat', () => {
 describe('tryParsePrice', () => {
   it('parses a comma-separated price string to a number', () => {
     expect(tryParsePrice('1,99 €')).toBe(1.99);
+  });
+
+  it('reads thousands separators', () => {
+    expect(tryParsePrice('1.449,99 €')).toBe(1449.99);
+    expect(tryParsePrice('2,056,67€/lt')).toBe(2056.67);
+    expect(tryParsePrice('1 299,00€')).toBe(1299);
+  });
+
+  it('ignores what comes after the price', () => {
+    expect(tryParsePrice('2,49 € -38% sobre 3,99 €')).toBe(2.49);
   });
 
   it('returns null for null, undefined or empty values', () => {
@@ -179,5 +191,53 @@ describe('escapeHtml', () => {
     expect(escapeHtml(null)).toBe('');
     expect(escapeHtml(undefined)).toBe('');
     expect(escapeHtml(2)).toBe('2');
+  });
+});
+
+/**
+ * Tests for `getUnitPrice`.
+ */
+
+describe('getUnitPrice', () => {
+  it('writes the same unit the same way for all stores', () => {
+    ['0,85€/lt', '0.85 €/Lt', '0.85 €/L'].forEach((pricePerQuantity) =>
+      expect(getUnitPrice({ pricePerQuantity })).toEqual({ unit: 'l', value: 0.85 })
+    );
+  });
+
+  it('returns null without a price per unit', () => {
+    expect(getUnitPrice({})).toBeNull();
+    expect(getUnitPrice({ pricePerQuantity: '' })).toBeNull();
+    expect(getUnitPrice({ pricePerQuantity: 'Quant. Mínima = 500g 1.50 €' })).toBeNull();
+  });
+});
+
+/**
+ * Tests for `sortByPrice`.
+ */
+
+describe('sortByPrice', () => {
+  const names = (products) => products.map((product) => product.name).join('');
+  const products = [
+    { name: 'a', pricePerQuantity: '0,20€/un', regularPrice: '1.449,99 €' },
+    { name: 'b', pricePerQuantity: '0.90 €/Lt', regularPrice: '5,40 €' },
+    { name: 'c', regularPrice: '' },
+    { campaignPrice: '0,80 €', name: 'd', pricePerQuantity: '0,80€/lt', regularPrice: '9 €' }
+  ];
+
+  it('sorts by the price to pay, with products without a price last', () => {
+    expect(names(sortByPrice(products, 'asc'))).toBe('dbac');
+    expect(names(sortByPrice(products, 'desc'))).toBe('abdc');
+  });
+
+  it('sorts by price per unit without mixing units', () => {
+    expect(names(sortByPrice(products, 'asc-price-per-quantity'))).toBe('dbac');
+    expect(names(sortByPrice(products, 'desc-price-per-quantity'))).toBe('bdac');
+  });
+
+  it('sorts items that hold a product', () => {
+    const items = products.map((product) => ({ product }));
+
+    expect(sortByPrice(items, 'asc', (item) => item.product)[0].product.name).toBe('d');
   });
 });

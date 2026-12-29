@@ -6,10 +6,7 @@
  * */
 
 export const convertToFloat = (price) => {
-  if (!price) return 0;
-  const priceDouble = parseFloat(price.replace(',', '.').replace(/[^0-9.]/g, ''));
-
-  return isNaN(priceDouble) ? 0 : priceDouble.toFixed(2);
+  return tryParsePrice(price)?.toFixed(2) ?? 0;
 };
 
 /**
@@ -20,11 +17,72 @@ export const convertToFloat = (price) => {
  * */
 
 export const tryParsePrice = (str) => {
-  if (!str) return null;
-  const cleaned = str.replace(',', '.').replace(/[^0-9.]/g, '');
-  const val = parseFloat(cleaned);
+  // Only the first number counts: stores may add text after it ("2,49 € -38%").
+  const number = str?.match(/\d+(?:[\s.,]\d+)*/)?.[0];
 
-  return isNaN(val) ? null : val;
+  if (!number) return null;
+
+  // Only the last separator is the decimal one: "1.449,99" and "2,056,67" have thousands.
+  return parseFloat(
+    number
+      .replace(/\s/g, '')
+      .replace(/[.,](?=.*[.,])/g, '')
+      .replace(',', '.')
+  );
+};
+
+/**
+ * Gets the price per unit of a product, with the unit written the same way for all stores.
+ * @param {object} product - The product object.
+ * @returns {{unit: string, value: number}|null} The price and its unit, or null without one.
+ * */
+
+export const getUnitPrice = (product) => {
+  const [, price, unit] =
+    product.pricePerQuantity?.match(/^\s*(\d[\d\s.,]*)€\s*\/\s*([a-z]+)/i) ?? [];
+
+  if (!price) return null;
+
+  const name = unit.toLowerCase();
+
+  return { unit: { dose: 'dos', lt: 'l' }[name] ?? name, value: tryParsePrice(price) };
+};
+
+/**
+ * Sorts products by price or by price per unit. Prices in different units can't be
+ * compared, so each unit is kept together, the most common first. Products without a
+ * price go last.
+ * @param {Array} items - The products, or objects that hold one.
+ * @param {string} order - `asc`, `desc`, `asc-price-per-quantity` or `desc-price-per-quantity`.
+ * @param {Function} [getProduct] - Gets the product of an item.
+ * @returns {Array} A new sorted array.
+ * */
+
+export const sortByPrice = (items, order, getProduct = (item) => item) => {
+  const direction = order.startsWith('desc') ? -1 : 1;
+  const getPrice = order.endsWith('price-per-quantity')
+    ? getUnitPrice
+    : (product) => ({ unit: '', value: Number(getFormattedPrice(product)) });
+  const entries = items.map((item) => ({ item, price: getPrice(getProduct(item)) }));
+  const units = {};
+
+  entries.forEach(({ price }) => {
+    if (price?.value) units[price.unit] = (units[price.unit] ?? 0) + 1;
+  });
+
+  return entries
+    .sort((a, b) => {
+      if (!a.price?.value || !b.price?.value) return !a.price?.value - !b.price?.value;
+
+      if (a.price.unit !== b.price.unit) {
+        return (
+          units[b.price.unit] - units[a.price.unit] || a.price.unit.localeCompare(b.price.unit)
+        );
+      }
+
+      return direction * (a.price.value - b.price.value);
+    })
+    .map(({ item }) => item);
 };
 
 /**

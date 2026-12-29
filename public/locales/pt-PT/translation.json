@@ -16,6 +16,7 @@
     "feedback": "Feedback",
     "view-mode-scroll": "Scroll horizontal",
     "view-mode-grid": "Grelha",
+    "view-mode-all": "Todas as lojas juntas",
     "order": {
       "default": "Ordenar",
       "asc": "Mais baratos",
@@ -144,6 +145,12 @@
       "empty": {
         "title": "Nenhum produto encontrado",
         "subtitle": "Tente ajustar os filtros ou pesquisar por outro termo."
+      }
+    },
+    "product": {
+      "not-found": {
+        "title": "Não foi possível abrir este produto",
+        "subtitle": "Pode já não existir, ou o serviço está indisponível de momento."
       }
     },
     "filters": {

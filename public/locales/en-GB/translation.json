@@ -16,6 +16,7 @@
     "feedback": "Feedback",
     "view-mode-scroll": "Horizontal scroll",
     "view-mode-grid": "Grid",
+    "view-mode-all": "All stores together",
     "order": {
       "default": "Sort by",
       "asc": "Price: Low to high",
@@ -144,6 +145,12 @@
       "empty": {
         "title": "No products found",
         "subtitle": "Try adjusting the filters or search for another term."
+      }
+    },
+    "product": {
+      "not-found": {
+        "title": "This product could not be opened",
+        "subtitle": "It may no longer exist, or the service is unavailable right now."
       }
     },
     "filters": {

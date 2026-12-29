@@ -19,7 +19,8 @@ import { Search, QrCode, X, ChevronDown, ChevronRight } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import api from '@services/api';
 import { toast } from 'sonner';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -31,7 +32,10 @@ const SELECTED_CATALOGS_STORAGE_KEY = 'selectedCatalogValues';
 const SearchContainer = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
-  const [searchValue, setSearchValue] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = searchParams.get('q') ?? '';
+  const lastSearch = useRef(useSelector((state) => state.searchQuery.stringValue) ?? '');
+  const [searchValue, setSearchValue] = useState(urlQuery || lastSearch.current);
   const [catalogs, setCatalogs] = useState([]);
   const [isLoadingCatalogs, setIsLoadingCatalogs] = useState(true);
   const [catalogOpen, setCatalogOpen] = useState(false);
@@ -55,9 +59,25 @@ const SearchContainer = () => {
     setScannerActive(false);
   };
 
+  const runSearch = (value) => {
+    lastSearch.current = value;
+    setSearchValue(value);
+    dispatch(productsActions.search({ selectedCatalogs, stringValue: value }));
+    if (value !== urlQuery) setSearchParams({ q: value });
+  };
+
+  // The address holds the search, so that it can be shared, refreshed and gone back to.
+  useEffect(() => {
+    if (!urlQuery && lastSearch.current) {
+      // Back from the menu: the results are still there.
+      setSearchParams({ q: lastSearch.current }, { replace: true });
+    } else if (urlQuery !== lastSearch.current && selectedCatalogs.length > 0) {
+      runSearch(urlQuery);
+    }
+  }, [urlQuery, isLoadingCatalogs]);
+
   const handleScan = (result) => {
-    setSearchValue(result.getText());
-    dispatch(productsActions.search({ selectedCatalogs, stringValue: result.getText() }));
+    runSearch(result.getText());
     scanner.stop();
     setScannerActive(false);
   };
@@ -347,11 +367,12 @@ const SearchContainer = () => {
   const handleProductSearch = (event) => {
     event.preventDefault();
 
-    if (searchValue !== '' && selectedCatalogs.length > 0) {
-      dispatch(productsActions.search({ selectedCatalogs, stringValue: searchValue.trim() }));
+    if (searchValue.trim() !== '' && selectedCatalogs.length > 0) {
+      const trimmed = searchValue.trim();
+
+      runSearch(trimmed);
 
       // Add to search history
-      const trimmed = searchValue.trim();
       setSearchHistory((prev) => {
         const updated = [trimmed, ...prev.filter((item) => item !== trimmed)].slice(0, 10);
         localStorage.setItem('searchHistory', JSON.stringify(updated));
@@ -631,11 +652,8 @@ const SearchContainer = () => {
                         className={'flex-1 text-left px-4 py-2 text-sm outline-none'}
                         onMouseDown={(e) => {
                           e.preventDefault();
-                          setSearchValue(suggestion);
                           setShowSuggestions(false);
-                          dispatch(
-                            productsActions.search({ selectedCatalogs, stringValue: suggestion })
-                          );
+                          runSearch(suggestion);
                         }}
                         type={'button'}
                       >

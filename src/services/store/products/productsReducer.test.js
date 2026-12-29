@@ -4,7 +4,7 @@
 
 import * as actionTypes from './productsActionTypes';
 import { describe, expect, it } from 'vitest';
-import { product, productsData } from './productsReducer';
+import { isLoadingData, product, productsData } from './productsReducer';
 
 /**
  * Tests for the `productsData` reducer.
@@ -26,6 +26,13 @@ describe('productsData reducer', () => {
  */
 
 describe('product reducer', () => {
+  it('stops loading and marks the product as failed when it cannot be opened', () => {
+    const action = { type: actionTypes.GET_PRODUCT_FAIL };
+
+    expect(product({ name: 'Arroz' }, action)).toEqual({ failed: true });
+    expect(isLoadingData(true, action)).toBe(false);
+  });
+
   it('drops history entries without a price', () => {
     const priced = { regularPrice: '1,00 €' };
     const payload = { name: 'Arroz', prices: [priced, { regularPrice: '' }] };

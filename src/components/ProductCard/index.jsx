@@ -25,7 +25,8 @@ function ProductCard({
   isInComparison,
   locale,
   onToggleCompare,
-  productData
+  productData,
+  storeName
 }) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -163,6 +164,8 @@ function ProductCard({
       </div>
 
       <CardContent className={'flex-1 p-4 flex flex-col gap-2'}>
+        {storeName && <p className={'text-xs font-medium text-muted-foreground'}>{storeName}</p>}
+
         {/* Name */}
         <p
           className={'font-semibold text-sm leading-tight min-h-[2.5rem] line-clamp-2'}

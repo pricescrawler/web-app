@@ -22,6 +22,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   ArrowUpDown,
   GalleryHorizontal,
+  Layers,
   LayoutGrid,
   Search,
   SlidersHorizontal,
@@ -34,6 +35,12 @@ import Maintenance from '@components/Maintenance';
 import ProductCard from '@components/ProductCard';
 import SearchContainer from '../../components/SearchContainer';
 import { useTranslation } from 'react-i18next';
+
+/**
+ * Sort orders, named after their `menu.order` translations.
+ */
+
+const SORT_ORDERS = ['asc', 'desc', 'asc-price-per-quantity', 'desc-price-per-quantity'];
 
 /**
  * Function `ProductSearch`.
@@ -98,35 +105,14 @@ function ProductSearch() {
     (value) => {
       setOrderBy(value);
 
-      let sortingFunction;
-
-      switch (value) {
-        case t('menu.order.asc'):
-          sortingFunction = (a1, b1) => utils.getFormattedPrice(a1) - utils.getFormattedPrice(b1);
-          break;
-        case t('menu.order.desc'):
-          sortingFunction = (a1, b1) => utils.getFormattedPrice(b1) - utils.getFormattedPrice(a1);
-          break;
-        case t('menu.order.asc-price-per-quantity'):
-          sortingFunction = (a1, b1) =>
-            utils.convertToFloat(a1.pricePerQuantity) - utils.convertToFloat(b1.pricePerQuantity);
-          break;
-        case t('menu.order.desc-price-per-quantity'):
-          sortingFunction = (a1, b1) =>
-            utils.convertToFloat(b1.pricePerQuantity) - utils.convertToFloat(a1.pricePerQuantity);
-          break;
-        default:
-          sortingFunction = (a1, b1) => utils.getFormattedPrice(a1) - utils.getFormattedPrice(b1);
-      }
-
       const updatedProducts = currentProducts.map((element) => ({
         ...element,
-        products: [...element.products].sort(sortingFunction)
+        products: utils.sortByPrice(element.products, value)
       }));
 
       dispatch(productsActions.getProductsSuccess(updatedProducts));
     },
-    [currentProducts, dispatch, t]
+    [currentProducts, dispatch]
   );
 
   const handleViewModeChange = useCallback((mode) => {
@@ -153,6 +139,40 @@ function ProductSearch() {
         (i) => i.catalog === catalog && i.locale === locale && i.productData.reference === reference
       ),
     [comparisonItems]
+  );
+
+  const allProducts = useMemo(
+    () =>
+      viewMode === 'all'
+        ? utils.sortByPrice(
+            filteredProducts.flatMap((store) =>
+              store.products.map((product) => ({ product, store }))
+            ),
+            orderBy || 'asc',
+            (item) => item.product
+          )
+        : [],
+    [filteredProducts, orderBy, viewMode]
+  );
+
+  const renderCard = ({ catalog, data, locale }, product, props) => (
+    <ProductCard
+      catalog={catalog}
+      historyEnabled={data.historyEnabled}
+      isInComparison={isInComparison(catalog, locale, product.reference)}
+      locale={locale}
+      onToggleCompare={() =>
+        toggleComparison({
+          catalog,
+          data,
+          historyEnabled: data.historyEnabled,
+          locale,
+          productData: product
+        })
+      }
+      productData={product}
+      {...props}
+    />
   );
 
   const totalResults = filteredProducts.reduce((acc, cat) => acc + cat.products.length, 0);
@@ -193,7 +213,7 @@ function ProductSearch() {
         >
           {isLoadingData ? (
             <Loader />
-          ) : currentProducts.length > 0 ? (
+          ) : currentProducts.some((catalog) => catalog.products.length > 0) ? (
             <>
               {/* Results header */}
               <div className={'flex items-center justify-between mb-4 flex-wrap gap-3'}>
@@ -246,6 +266,13 @@ function ProductSearch() {
                     >
                       <LayoutGrid size={15} />
                     </button>
+                    <button
+                      className={`p-1.5 transition-colors border-l border-border ${viewMode === 'all' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}
+                      onClick={() => handleViewModeChange('all')}
+                      title={t('menu.view-mode-all')}
+                    >
+                      <Layers size={15} />
+                    </button>
                   </div>
 
                   {/* Sort */}
@@ -256,20 +283,20 @@ function ProductSearch() {
                     />
                     <Select
                       onValueChange={handleSortChanges}
-                      value={orderBy}
+                      value={orderBy || (viewMode === 'all' ? 'asc' : '')}
                     >
                       <SelectTrigger className={'w-full sm:w-[200px] h-8 text-sm'}>
                         <SelectValue placeholder={t('menu.order.default')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={t('menu.order.asc')}>{t('menu.order.asc')}</SelectItem>
-                        <SelectItem value={t('menu.order.desc')}>{t('menu.order.desc')}</SelectItem>
-                        <SelectItem value={t('menu.order.asc-price-per-quantity')}>
-                          {t('menu.order.asc-price-per-quantity')}
-                        </SelectItem>
-                        <SelectItem value={t('menu.order.desc-price-per-quantity')}>
-                          {t('menu.order.desc-price-per-quantity')}
-                        </SelectItem>
+                        {SORT_ORDERS.map((order) => (
+                          <SelectItem
+                            key={order}
+                            value={order}
+                          >
+                            {t(`menu.order.${order}`)}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -399,32 +426,29 @@ function ProductSearch() {
                               className={'w-[175px] flex-shrink-0'}
                               key={idx}
                             >
-                              <ProductCard
-                                catalog={productCatalogs.catalog}
-                                historyEnabled={productCatalogs.data.historyEnabled}
-                                isInComparison={isInComparison(
-                                  productCatalogs.catalog,
-                                  productCatalogs.locale,
-                                  product.reference
-                                )}
-                                locale={productCatalogs.locale}
-                                onToggleCompare={() =>
-                                  toggleComparison({
-                                    catalog: productCatalogs.catalog,
-                                    data: productCatalogs.data,
-                                    historyEnabled: productCatalogs.data.historyEnabled,
-                                    locale: productCatalogs.locale,
-                                    productData: product
-                                  })
-                                }
-                                productData={product}
-                              />
+                              {renderCard(productCatalogs, product)}
                             </div>
                           ))}
                         </div>
                       </div>
                     </div>
                   ))}
+                </div>
+              )}
+
+              {/* All stores together */}
+              {viewMode === 'all' && (
+                <div
+                  className={
+                    'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-3'
+                  }
+                >
+                  {allProducts.map(({ product, store }, index) =>
+                    renderCard(store, product, {
+                      key: `${store.locale}.${store.catalog}.${product.reference}.${index}`,
+                      storeName: utils.renderCatalogName(store)
+                    })
+                  )}
                 </div>
               )}
 
@@ -466,29 +490,9 @@ function ProductSearch() {
                             'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-3'
                           }
                         >
-                          {productCatalogs.products.map((product, idx) => (
-                            <ProductCard
-                              catalog={productCatalogs.catalog}
-                              historyEnabled={productCatalogs.data.historyEnabled}
-                              isInComparison={isInComparison(
-                                productCatalogs.catalog,
-                                productCatalogs.locale,
-                                product.reference
-                              )}
-                              key={idx}
-                              locale={productCatalogs.locale}
-                              onToggleCompare={() =>
-                                toggleComparison({
-                                  catalog: productCatalogs.catalog,
-                                  data: productCatalogs.data,
-                                  historyEnabled: productCatalogs.data.historyEnabled,
-                                  locale: productCatalogs.locale,
-                                  productData: product
-                                })
-                              }
-                              productData={product}
-                            />
-                          ))}
+                          {productCatalogs.products.map((product, idx) =>
+                            renderCard(productCatalogs, product, { key: idx })
+                          )}
                         </div>
                       </AccordionContent>
                     </AccordionItem>
@@ -496,7 +500,7 @@ function ProductSearch() {
                 </Accordion>
               )}
             </>
-          ) : (
+          ) : currentProducts.length > 0 ? (
             <div
               className={'flex flex-col items-center justify-center min-h-[40vh] gap-3 text-center'}
             >
@@ -509,7 +513,7 @@ function ProductSearch() {
                 {t('pages.search.empty.subtitle')}
               </p>
             </div>
-          )}
+          ) : null}
         </div>
       )}
       <ComparisonBar

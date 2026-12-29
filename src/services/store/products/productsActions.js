@@ -307,7 +307,7 @@ export const getProduct = (searchParam) => {
       })
       .catch((error) => {
         toast.error(i18n.t('general.errors.load-product', { message: errorMessage(error) }));
-        dispatch(getProductsFail(error));
+        dispatch(getProductFail(error));
       });
   };
 };

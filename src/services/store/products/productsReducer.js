@@ -88,6 +88,7 @@ export const isLoadingData = (state = initialState.isLoadingData, action) => {
     case actionTypes.SEARCH_PRODUCTS_START:
       return true;
 
+    case actionTypes.GET_PRODUCT_FAIL:
     case actionTypes.GET_PRODUCTS_FAIL:
     case actionTypes.GET_PRODUCT_SUCCESS:
     case actionTypes.GET_PRODUCTS_SUCCESS:
@@ -139,7 +140,7 @@ export const product = (state = initialState.product, action = {}) => {
     }
 
     case actionTypes.GET_PRODUCT_FAIL: {
-      return {};
+      return { failed: true };
     }
 
     default:

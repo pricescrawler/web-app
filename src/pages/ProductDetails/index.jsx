@@ -23,6 +23,7 @@ import {
   ExternalLink,
   Info,
   Plus,
+  SearchX,
   TrendingDown,
   TrendingUp
 } from 'lucide-react';
@@ -103,6 +104,33 @@ function ProductDetails() {
   }, [product.eanUpc, locale, catalog, reference]);
 
   const isProductLoaded = () => !!product.prices;
+
+  // A product opened from a link has no search result: its last known price is used.
+  const getCurrentProduct = () => {
+    const searched = products
+      .find((cat) => cat.locale === locale && cat.catalog === catalog)
+      ?.products.find((prod) => prod.reference === reference);
+
+    if (searched || !product.prices?.length) return searched;
+
+    const { campaignPrice, date, pricePerQuantity, regularPrice } = product.prices.at(-1);
+
+    return {
+      brand: product.brand,
+      campaignPrice,
+      date,
+      description: product.description,
+      imageUrl: product.imageUrl,
+      name: product.name,
+      pricePerQuantity,
+      productUrl: product.productUrl,
+      quantity: product.quantity,
+      reference,
+      regularPrice
+    };
+  };
+
+  const currentProduct = getCurrentProduct();
 
   const renderStatistics = () => {
     if (!product.prices?.length) return null;
@@ -207,16 +235,9 @@ function ProductDetails() {
   };
 
   const renderProductPrices = () => {
-    const productFiltered = products.filter(
-      (cat) => cat.locale === locale && cat.catalog === catalog
-    );
+    if (!currentProduct) return null;
 
-    if (productFiltered.length === 0) return null;
-    const p = productFiltered[0].products.filter((prod) => prod.reference === reference);
-
-    if (p.length === 0) return null;
-
-    const { campaignPrice, pricePerQuantity, regularPrice } = p[0];
+    const { campaignPrice, pricePerQuantity, regularPrice } = currentProduct;
     const price = campaignPrice || regularPrice;
 
     return (
@@ -255,19 +276,12 @@ function ProductDetails() {
   };
 
   const renderAddToListButton = () => {
-    const productFiltered = products.filter(
-      (cat) => cat.locale === locale && cat.catalog === catalog
-    );
-
-    if (productFiltered.length === 0) return null;
-    const p = productFiltered[0].products.filter((prod) => prod.reference === reference);
-
-    if (p.length === 0) return null;
+    if (!currentProduct) return null;
 
     return (
       <Button
         onClick={() => {
-          const productData = p[0];
+          const productData = currentProduct;
           const prodInfo = productList.find(
             (prod) => prod.key === `${locale}.${catalog}.${productData.reference}`
           );
@@ -383,6 +397,24 @@ function ProductDetails() {
       </Alert>
     );
   };
+
+  if (!isLoadingData && product.failed) {
+    return (
+      <div className={'flex flex-col items-center justify-center min-h-[40vh] gap-3 text-center'}>
+        <SearchX
+          className={'text-muted-foreground/30'}
+          size={48}
+        />
+        <p className={'text-muted-foreground font-medium'}>{t('pages.product.not-found.title')}</p>
+        <p className={'text-muted-foreground/70 text-sm'}>
+          {t('pages.product.not-found.subtitle')}
+        </p>
+        <Button asChild>
+          <Link to={'/'}>{t('general.search-for-some-product')}</Link>
+        </Button>
+      </div>
+    );
+  }
 
   if (isLoadingData || !isProductLoaded()) return <Loader />;
 
